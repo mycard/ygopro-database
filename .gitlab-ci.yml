@@ -25,7 +25,8 @@ upload_to_minio_latest:
   tags: 
     - linux
   script:
-    - aws s3 --endpoint=https://minio.mycard.moe:9000 sync --delete dist/ s3://mycard/ygopro-database
+    - aws s3 --endpoint=https://minio.moenext.com:9000 sync --delete dist/ s3://mycard/ygopro-database
+    - python3 .ci/notify-cdn.py ygopro-database
   only:
     - master
 
