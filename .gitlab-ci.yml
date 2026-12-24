@@ -5,6 +5,9 @@ stages:
 variables:
   GIT_DEPTH: "1"
 
+default:
+  image: git-registry.moenext.com/mycard/docker-runner-base:master-x86@sha256:a4ed992164143a104732802b92f1ce187c30dd9db679e95e4078ab4817a54f0a
+
 get_lflist:
   stage: build
   script:
@@ -16,14 +19,14 @@ get_lflist:
     paths:
       - dist/
   tags:
-    - linux
+    - docker
 
 upload_to_minio_latest:
   stage: deploy
   dependencies:
     - get_lflist
   tags: 
-    - linux
+    - docker
   script:
     - aws s3 --endpoint=https://minio.moenext.com:9000 sync --delete dist/ s3://mycard/ygopro-database
     - python3 .ci/notify-cdn.py ygopro-database
