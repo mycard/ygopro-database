@@ -5,6 +5,13 @@ stages:
 variables:
   GIT_DEPTH: "1"
 
+# The deploy job (where the deployers are, their keys): mycard/ygopro-deploy-ci,
+# one file for every project's deploy jobs.
+include:
+  - project: mycard/ygopro-deploy-ci
+    ref: master
+    file: ci/deploy.yml
+
 default:
   image: git-registry.moenext.com/mycard/docker-runner-base:master-x86@sha256:a4ed992164143a104732802b92f1ce187c30dd9db679e95e4078ab4817a54f0a
 
@@ -32,4 +39,19 @@ upload_to_minio_latest:
     - python3 .ci/notify-cdn.py ygopro-database
   only:
     - master
+
+# This commit as a card-set release of the stage ygo-2339 (ygopro-deploy
+# DESIGN.md section 11): the deployer fetches what .cardset says of it, tries it
+# on the smoke rooms of the stage's live colour, then new rooms take it; running
+# rooms keep theirs. No secret: GitLab's ID token names this project and commit,
+# and the job's token (a header) is for the fetch. Its failure fails nothing
+# else here.
+release-2339:
+  extends: .ygopro-deploy
+  needs: []
+  allow_failure: true
+  environment:
+    name: ygo-2339
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "master"'
 
