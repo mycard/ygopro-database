@@ -209,6 +209,23 @@ class Run(unittest.TestCase):
         self.assertEqual(self.row("en-US", 10000026)[1:3], ("en-US", "text of en-US"))
         self.assertEqual(update.read(self.path("en-US"))[0][10000026][2], 10000020)
 
+    def test_new_artwork(self):
+        """33781156 has one already, 33781157: the next is 33781158, in every locale, as the card is there"""
+        for x in ("zh-CN", *update.LOCALES):
+            self.put(x, (data(33781156, 1), texts(33781156, x, "text of " + x, "prompt")))
+            self.put(x, (data(33781157, 1, alias=33781156), texts(33781157, x, "text of " + x, "prompt")))
+        self.fetch = None
+        self.run_it("--artwork", "33781156", "--dry-run")
+        self.assertIsNone(self.row("zh-CN", 33781158))
+        self.assertEqual(self.run_it("--artwork", "33781156")[0], 0)
+        for x in ("zh-CN", *update.LOCALES):
+            with self.subTest(x):
+                self.assertEqual(self.row(x, 33781158), texts(33781158, x, "text of " + x, "prompt"))
+                self.assertEqual(update.read(self.path(x))[0][33781158], data(33781158, 1, alias=33781156))
+        for wrong in ("33781157", "4"):
+            with self.subTest(wrong), self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
+                self.run_it("--artwork", wrong)
+
     def test_materials(self):
         self.put("zh-CN", (data(9, 1 | update.XYZ), texts(9, "超")))
         self.source(9, table("Xyz", "超", "2 monsters<br />Draw.<br />● Draw.", rank=7), ja=page("超", "モンスター×2&lt;br&gt;引く。"))
