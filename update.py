@@ -2,7 +2,8 @@
 
   python update.py                                       the cards they lack
   python update.py --locale en-US --rewrite 54331123     the name and text of a card that is there, anew
-  python update.py --dry-run                             shows the rows, writes nothing
+  python update.py --artwork 33781156                    another artwork of a card, in zh-CN too, with the next free code
+  python update.py --dry-run                           shows the rows, writes nothing
 
 Figures are zh-CN's. Texts are those of Konami's card database (www.db.yugioh-card.com); the English one of a card that is not
 released in English is Yugipedia's translation. Konami's database has no codes: a card is found at Yugipedia by its code, or,
@@ -275,7 +276,8 @@ def main(argv=None, fetch=fetch):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--locale", choices=LOCALES, action="append", help="only this one")
     p.add_argument("--rewrite", type=int, nargs="+", default=[], metavar="CODE")
-    p.add_argument("--cid", nargs="+", default=[], metavar="CODE=NUMBER")
+    p.add_argument("--artwork", type=int, nargs="+", default=[], metavar="CODE")
+    p.add_argument("--cid",nargs="+", default=[], metavar="CODE=NUMBER")
     p.add_argument("--dry-run", action="store_true")
     p.add_argument("--locales", default=os.path.join(HERE, "locales"), help=argparse.SUPPRESS)
     a = p.parse_args(argv)
@@ -285,6 +287,21 @@ def main(argv=None, fetch=fetch):
     zd, zt = have.pop("zh-CN")
     if unknown := [c for c in a.rewrite if c not in zd]:
         p.error(f"not in zh-CN: {unknown}")
+
+    artworks = {}
+    for card in a.artwork:
+        if card not in zd or artwork_of(zd[card]) != card:
+            p.error(f"not a card of zh-CN, or itself another artwork: {card}")
+        code = next((c for c in range(card + 1, card + 20) if c not in zd), None)
+        if code is None:
+            p.error(f"no code left for another artwork of {card}")
+        zd[code], zt[code] = (code, zd[card][1], card, *zd[card][3:]), (code, *zt[card][1:])
+        artworks[code] = card
+        print("zh-CN added:", code, zt[code][1], "| another artwork of", card)
+    if artworks and not a.dry_run:
+        write(paths["zh-CN"], {c: zd[c] for c in artworks}, {c: zt[c] for c in artworks})
+        if read(paths["zh-CN"]) != (zd, zt):
+            raise SystemExit("zh-CN is not what was written")
 
     todo = {x: sorted((zd.keys() & zt.keys()) - t.keys() | set(a.rewrite)) for x, (_, t) in have.items()}
     # an artwork whose card the locale has needs no source, unless the card itself is written anew
